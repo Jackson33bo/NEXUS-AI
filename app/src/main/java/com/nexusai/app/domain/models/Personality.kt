@@ -1,5 +1,7 @@
 package com.nexusai.app.domain.models
 
+import java.util.UUID
+
 /** Rasgo de personalidad de un NPC. */
 data class Trait(
     val name: String,

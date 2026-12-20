@@ -1,5 +1,8 @@
 package com.nexusai.app.domain.models
 
+import java.util.UUID
+import java.time.Instant
+
 /** Tipo de memoria del sistema de memoria persistente. */
 enum class MemoryType(val label: String) {
     EPISODIC("Episódica"),

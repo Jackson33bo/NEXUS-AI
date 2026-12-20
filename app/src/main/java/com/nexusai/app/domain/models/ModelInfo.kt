@@ -1,5 +1,8 @@
 package com.nexusai.app.domain.models
 
+import java.util.UUID
+import java.time.Instant
+
 /** Estado de un modelo de IA local. */
 enum class ModelStatus {
     NOT_INSTALLED,

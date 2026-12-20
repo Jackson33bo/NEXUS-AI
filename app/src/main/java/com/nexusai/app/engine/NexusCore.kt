@@ -6,6 +6,14 @@ import com.nexusai.app.domain.models.Npc
 import com.nexusai.app.domain.models.Personality
 import com.nexusai.app.domain.models.Relationship
 import com.nexusai.app.domain.models.WorldInfo
+import com.nexusai.app.engine.context.ContextBuilder
+import com.nexusai.app.engine.conversation.ConversationEngine
+import com.nexusai.app.engine.emotion.EmotionEngine
+import com.nexusai.app.engine.inference.InferenceEngine
+import com.nexusai.app.engine.memory.MemoryEngine
+import com.nexusai.app.engine.personality.PersonalityEngine
+import com.nexusai.app.engine.relationship.RelationshipEngine
+import com.nexusai.app.engine.world.WorldEngine
 
 /** Resultado de una conversación procesada por el núcleo. */
 data class ConversationResult(

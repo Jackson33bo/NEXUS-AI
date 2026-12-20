@@ -98,7 +98,7 @@ class JsonRepositories(
 
     fun deleteMemory(id: String) {
         memoriesDir.listFiles()?.forEach { file ->
-            val content = File(file).readText()
+            val content = file.readText()
             Json.fromMap(content)?.let { map ->
                 if (map["id"] == id) file.delete()
             }

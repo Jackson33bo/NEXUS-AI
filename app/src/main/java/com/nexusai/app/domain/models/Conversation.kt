@@ -1,5 +1,8 @@
 package com.nexusai.app.domain.models
 
+import java.util.UUID
+import java.time.Instant
+
 /** Mensaje de una conversación. */
 data class ConversationMessage(
     val id: String = UUID.randomUUID().toString(),

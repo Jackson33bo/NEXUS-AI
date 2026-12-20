@@ -1,5 +1,8 @@
 package com.nexusai.app.domain.models
 
+import java.util.UUID
+import java.time.Instant
+
 /** NPC: entidad central del motor. Tiene estado individual y persistente. */
 data class Npc(
     val id: NpcId,
@@ -37,7 +40,7 @@ data class Npc(
 
     companion object {
         fun fromMap(map: Map<String, *>): Npc {
-            val personality = Personality.fromMap(map["personality"] as? Map<*, *> ?: emptyMap())
+            val personality = Personality.fromMap(((map["personality"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()).entries.associate { (k, v) -> k.toString() to v })
             val emotionMap = map["emotionState"] as? Map<*, *> ?: emptyMap()
             val relMap = (map["relationships"] as? Map<*, *>)?.mapValues { it.value as? Map<*, *> ?: emptyMap() } ?: emptyMap()
             return Npc(

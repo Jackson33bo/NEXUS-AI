@@ -1,5 +1,7 @@
 package com.nexusai.app.domain.models
 
+import java.time.Instant
+
 /** Tipo de relación. */
 enum class RelationshipType { PLAYER, NPC, GROUP, FACTION }
 

@@ -1,5 +1,7 @@
 package com.nexusai.app.domain.models
 
+import java.time.Instant
+
 /** Tipo de emoción soportado por el motor emocional. */
 enum class EmotionType(val label: String, val colorRes: String) {
     JOY("Alegría", "emotion_joy"),
@@ -27,7 +29,7 @@ data class EmotionState(
     }.toMap(),
     val updatedAt: Timestamp = Timestamp.now(),
     /** Emoción dominante actualmente. */
-    val dominant: EmotionType = EmotionType.NEUTRAL.placeholder
+    val dominant: EmotionType = EmotionType.Neutral.placeholder
 ) {
     /** Emoción dominante real (la de mayor valor). */
     fun realDominant(): EmotionType =
@@ -53,7 +55,7 @@ data class EmotionState(
     }
 
     companion object {
-        private val NEUTRAL_PLACEHOLDER: EmotionType = EmotionType.TRUST
+        private val Neutral_PLACEHOLDER: EmotionType = EmotionType.TRUST
         fun initial(): EmotionState = EmotionState(dominant = EmotionType.TRUST)
 
         fun fromMap(map: Map<String, *>): EmotionState {
@@ -70,7 +72,7 @@ data class EmotionState(
 
         private val placeholder by lazy { EmotionType.TRUST }
         // Se usa solo para inicializar la propiedad `dominant`; realDominant() devuelve el verdadero.
-        val EmotionType.NEUTRAL: EmotionType
+        val EmotionType.Neutral: EmotionType
             get() = placeholder
     }
 }
