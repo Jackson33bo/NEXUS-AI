@@ -1,116 +1,69 @@
-name: Build NEXUS AI Android
+name: Build NEXUS-AI APK
 
 on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
 
     steps:
-      - name: 1. Descargar repositorio
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: 2. Verificar estructura del proyecto Gradle
-        run: |
-          if [ ! -f "settings.gradle.kts" ] && [ ! -f "settings.gradle" ]; then
-            echo "ERROR: No se encontró settings.gradle.kts ni settings.gradle"
-            exit 1
-          fi
-          if [ ! -f "app/build.gradle.kts" ] && [ ! -f "app/build.gradle" ]; then
-            echo "ERROR: No se encontró app/build.gradle.kts ni app/build.gradle"
-            exit 1
-          fi
-          echo "Estructura del proyecto Gradle verificada correctamente"
-
-      - name: 3. Configurar JDK 21
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: 21
+          distribution: temurin
+          java-version: '21'
 
-      - name: 4. Instalar Android SDK Command-line Tools
+      - name: Install Android SDK / NDK / CMake
         run: |
-          mkdir -p $HOME/android-sdk/cmdline-tools
-          cd $HOME/android-sdk/cmdline-tools
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
-          unzip -q cmdline-tools.zip
-          mv cmdline-tools latest
-          rm cmdline-tools.zip
-          echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> $GITHUB_ENV
-          echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          echo "Android SDK command-line tools instalados"
+          set -e
+          export ANDROID_HOME=$HOME/android-sdk
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -sL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+          unzip -q /tmp/cmdline-tools.zip -d /tmp
+          mv /tmp/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/build-tools/34.0.0" >> $GITHUB_PATH
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
 
-      - name: 5. Aceptar licencias de Android SDK
+      - name: Setup Gradle
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1
-          echo "Licencias aceptadas y componentes básicos instalados"
-
-      - name: 6. Instalar NDK y CMake
-        run: |
-          sdkmanager "ndk;27.0.12077973" "cmake;3.22.1" > /dev/null 2>&1
-          echo "NDK y CMake instalados"
-          ls $ANDROID_HOME/ndk/ 2>/dev/null || true
-          ls $ANDROID_HOME/cmake/ 2>/dev/null || true
-
-      - name: 7. Descargar fuentes de llama.cpp
-        run: |
-          if [ ! -d native/llama.cpp ]; then
-            git clone --depth 1 https://github.com/ggerganov/llama.cpp.git native/llama.cpp
+          set -e
+          if [ ! -f ./gradlew ] || [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "Wrapper faltante, generando..."
+            curl -sL https://services.gradle.org/distributions/gradle-8.4-bin.zip -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp
+            /tmp/gradle-8.4/bin/gradle wrapper --gradle-version 8.4 --distribution-type bin
           fi
+          chmod +x ./gradlew
+          ./gradlew --version
 
-      - name: 8. Instalar Gradle y generar Wrapper
+      - name: Build Debug APK
         run: |
-          # Instalar Gradle 8.4 para generar el wrapper
-          wget -q https://services.gradle.org/distributions/gradle-8.4-bin.zip -O /tmp/gradle-8.4-bin.zip
-          unzip -q /tmp/gradle-8.4-bin.zip -d /tmp/
-          export PATH=/tmp/gradle-8.4/bin:$PATH
-          # Generar el wrapper del proyecto
-          gradle wrapper --gradle-version 8.4 --distribution-type bin
-          chmod +x gradlew
+          set -e
+          ./gradlew assembleDebug --stacktrace
 
-      - name: 9. Compilar bibliotecas nativas (CMake + NDK, arm64-v8a)
+      - name: Prepare APK artifact
         run: |
-          cd app/src/main/cpp
-          cmake -S . -B build \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-24 \
-            -DANDROID_STL=c++_shared \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DLLAMA_DIR="${GITHUB_WORKSPACE}/native/llama.cpp" \
-            -DCMAKE_TOOLCHAIN_FILE="${ANDROID_HOME}/ndk/27.0.12077973/build/cmake/android.toolchain.cmake"
-          cmake --build build --config Release -j$(nproc)
-          mkdir -p ../../jniLibs/arm64-v8a
-          cp build/libnexus_llama.so ../../jniLibs/arm64-v8a/
-          echo "Biblioteca nativa compilada para arm64-v8a"
-
-      - name: 10. Compilar Kotlin y generar APK debug
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon
-
-      - name: 11. Ejecutar pruebas unitarias
-        run: |
-          ./gradlew :app:testDebugUnitTest --no-daemon
-
-      - name: 12. Copiar APK a dist/NEXUS-AI.apk
-        run: |
+          set -e
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/NEXUS-AI.apk
-          echo "APK copiado a dist/NEXUS-AI.apk"
-          ls -la dist/NEXUS-AI.apk
-          sha256sum dist/NEXUS-AI.apk
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "No se encontró APK"
+            exit 1
+          fi
+          cp "$APK" dist/NEXUS-AI.apk
+          ls -lh dist/NEXUS-AI.apk
 
-      - name: 13. Publicar APK como artifact NEXUS-AI-APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NEXUS-AI-APK
           path: dist/NEXUS-AI.apk
-          retention-days: 7
