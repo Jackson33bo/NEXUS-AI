@@ -3,11 +3,10 @@ package com.nexusai.app.presentation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /** Tarjeta genérica de NEXUS AI. */
 @Composable
@@ -18,8 +17,8 @@ fun NexusCard(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        elevation = 4.dp,
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainer
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             content()
@@ -38,10 +37,10 @@ fun NexusSection(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primaryContainer,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        Divider()
+        HorizontalDivider()
         content()
     }
 }
@@ -92,10 +91,9 @@ fun NexusTextField(
     enabled: Boolean = true,
     singleLine: Boolean = true
 ) {
-    var text by remember { mutableStateOf(value) }
     OutlinedTextField(
-        value = text,
-        onValueChange = { onValueChange(it); text = it },
+        value = value,
+        onValueChange = onValueChange,
         label = { Text(text = label) },
         modifier = modifier,
         enabled = enabled,
@@ -111,58 +109,10 @@ fun NexusChip(
     color: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
-    Chip(
+    AssistChip(
         onClick = {},
         modifier = modifier,
-        colors = ChipDefaults.colors(containerColor = color)
-    ) {
-        Text(text = text, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
-/** Indicador de estado del motor. */
-@Composable
-fun StateIndicator(
-    state: String,
-    modifier: Modifier = Modifier
-) {
-    val color = when (state) {
-        "Activo", "Online" -> MaterialTheme.colorScheme.primaryContainer
-        "Error" -> MaterialTheme.colorScheme.errorContainer
-        "Cargando…", "Loading" -> MaterialTheme.colorScheme.secondaryContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val textColor = MaterialTheme.colorScheme.onSurface
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = state,
-            style = MaterialTheme.typography.labelLarge,
-            color = textColor
-        )
-    }
-}
-
-/** Métrica de dashboard. */
-@Composable
-fun NexusMetric(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.primaryContainer
-        )
-    }
+        label = { Text(text = text, style = MaterialTheme.typography.labelSmall) },
+        colors = AssistChipDefaults.assistChipColors(containerColor = color.copy(alpha = 0.15f))
+    )
 }

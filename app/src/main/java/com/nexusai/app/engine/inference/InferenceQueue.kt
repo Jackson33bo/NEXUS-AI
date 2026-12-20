@@ -18,7 +18,7 @@ class InferenceQueue {
     )
 
     fun enqueue(model: ModelInfo, prompt: String, callback: (InferenceResult) -> Unit) {
-        jobs.add(QueuedJob(model, prompt, callback))
+        jobs.add(QueuedJob(model = model, prompt = prompt, callback = callback))
         drain()
     }
 

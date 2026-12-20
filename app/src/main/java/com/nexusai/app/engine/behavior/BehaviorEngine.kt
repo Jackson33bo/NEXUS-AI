@@ -55,7 +55,7 @@ class BehaviorEngine {
             current = next
         }
 
-        return ExecutionResult(visited.toList(), actions.toList(), current, "Límite de pasos alcanzado")
+        return ExecutionResult(visited.toList(), actions.toList(), current.value, "Límite de pasos alcanzado")
     }
 
     private fun evaluateCondition(condition: String): Boolean {

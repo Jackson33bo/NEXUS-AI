@@ -18,11 +18,11 @@ class PersonalityEngine {
 
     /** Construye el system prompt de un NPC. */
     fun buildSystemPrompt(npcId: String): String? =
-        npcs[id]?.personality?.buildSystemPrompt()
+        npcs[npcId]?.personality?.buildSystemPrompt()
 
     /** Verifica que una respuesta no contradiga hechos conocidos del NPC. */
     fun isConsistent(npcId: String, response: String): Boolean {
-        val npc = npcs[id] ?: return true
+        val npc = npcs[npcId] ?: return true
         // Si el NPC tiene límites de conocimiento, no debe mencionarlos abiertamente como desconocidos.
         val limits = npc.personality.knowledgeLimits
         return limits.none { limit ->

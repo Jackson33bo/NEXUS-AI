@@ -40,6 +40,13 @@ class RelationshipEngine {
         save(npcId, targetId, current.adjustFamiliarity(delta))
     }
 
+    fun updateAfterInteraction(npcId: String, targetId: String, response: String): Relationship {
+        val current = getRelationship(npcId, targetId) ?: Relationship(targetId = targetId)
+        val updated = current.adjustFamiliarity(0.01).adjustTrust(0.005)
+        save(npcId, targetId, updated)
+        return updated
+    }
+
     fun getAllFor(npcId: String): List<Relationship> =
         relationships[npcId]?.values?.toList() ?: emptyList()
 }

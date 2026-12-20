@@ -61,7 +61,7 @@ class InferenceEngine(
     }
 
     fun cancelCurrent() {
-        currentJob?.cancel.invoke()
+        currentJob?.cancel?.invoke()
         currentJob = null
         status = InferenceEngineStatus.IDLE
     }
@@ -110,6 +110,13 @@ class InferenceEngine(
             return
         }
         enqueue(prompt, GenerationParams(), callback)
+    }
+
+    fun generateBlocking(prompt: String, maxTokens: Int = 512): String {
+        if (status != InferenceEngineStatus.READY) return ""
+        val params = GenerationParams(maxTokens = maxTokens)
+        val result = provider.generate(prompt, params)
+        return result.text
     }
 
     fun unload() {

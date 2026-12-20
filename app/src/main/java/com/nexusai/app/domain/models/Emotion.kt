@@ -53,7 +53,10 @@ data class EmotionState(
     }
 
     fun toMap(): Map<String, Any?> {
-        return emotions.mapValues { it.value.value } + ("updatedAt" to updatedAt.toIso()) + ("dominant" to dominant.name)
+        val base = emotions.entries.associate { (k, v) -> k.name to v.value as Any? }.toMutableMap()
+        base["updatedAt"] = updatedAt.toIso()
+        base["dominant"] = dominant.name
+        return base
     }
 
     companion object {
