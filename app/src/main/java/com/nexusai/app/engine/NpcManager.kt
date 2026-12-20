@@ -2,6 +2,7 @@ package com.nexusai.app.engine
 
 import com.nexusai.app.domain.models.Npc
 import com.nexusai.app.domain.models.Personality
+import com.nexusai.app.engine.personality.PersonalityEngine
 
 /** Gestor de NPCs: instancia y recupera personajes con su estado persistente. */
 class NpcManager(private val personalityEngine: PersonalityEngine) {
@@ -30,7 +31,7 @@ class NpcManager(private val personalityEngine: PersonalityEngine) {
         // Cada NPC responde de forma diferente a un mismo mensaje (verificación de personalidad).
         return npcs.mapValues { (_, npc) ->
             val prompt = personalityEngine.buildSystemPrompt(npc.id.value) ?: ""
-            return "$prompt\nUsuario: $message\nRespuesta:"
+            "$prompt\nUsuario: $message\nRespuesta:"
         }
     }
 }

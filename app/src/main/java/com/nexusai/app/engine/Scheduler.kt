@@ -1,13 +1,19 @@
 package com.nexusai.app.engine
 
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+
 /** Programador de tareas en segundo plano del motor (no ejecuta simulaciones permanentes). */
 class Scheduler {
 
-    private val jobs = mutableMapOf<String, java.lang.Runnable>()
+    private val jobs = mutableMapOf<String, Runnable>()
+    private val executor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
 
     fun schedule(id: String, delayMs: Long, action: () -> Unit) {
-        jobs[id] = action
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor().schedule({ action.run() }, delayMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        val runnable = Runnable { action() }
+        jobs[id] = runnable
+        executor.schedule(runnable, delayMs, TimeUnit.MILLISECONDS)
     }
 
     fun cancel(id: String) { jobs.remove(id) }

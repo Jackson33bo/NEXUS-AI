@@ -40,17 +40,23 @@ data class Npc(
 
     companion object {
         fun fromMap(map: Map<String, *>): Npc {
-            val personality = Personality.fromMap(((map["personality"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()).entries.associate { (k, v) -> k.toString() to v })
-            val emotionMap = map["emotionState"] as? Map<*, *> ?: emptyMap()
-            val relMap = (map["relationships"] as? Map<*, *>)?.mapValues { it.value as? Map<*, *> ?: emptyMap() } ?: emptyMap()
+            val personalityMap = ((map["personality"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()).entries.associate { (k, v) -> k.toString() to v }
+            val personality = Personality.fromMap(personalityMap)
+            val emotionMap = ((map["emotionState"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()).entries.associate { (k, v) -> k.toString() to v }
+            val relsRaw = (map["relationships"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()
+            val relationships = relsRaw.entries.associate { (k, v) ->
+                val rm = ((v as? Map<*, *>) ?: emptyMap<Any?, Any?>()).entries.associate { (k2, v2) -> k2.toString() to v2 }
+                k.toString() to Relationship.fromMap(rm)
+            }
+            val metadata = ((map["metadata"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()).entries.associate { (k, v) -> k.toString() to v }
             return Npc(
                 id = NpcId(map["id"]?.toString() ?: UUID.randomUUID().toString()),
                 personality = personality,
                 createdAt = Timestamp.parse(map["createdAt"]?.toString() ?: Instant.now().toString()),
                 updatedAt = Timestamp.parse(map["updatedAt"]?.toString() ?: Instant.now().toString()),
                 emotionState = EmotionState.fromMap(emotionMap),
-                relationships = relMap.mapValues { Relationship.fromMap(it.value) },
-                metadata = (map["metadata"] as? Map<*, *>)?.mapValues { it.value } ?: emptyMap()
+                relationships = relationships,
+                metadata = metadata
             )
         }
 

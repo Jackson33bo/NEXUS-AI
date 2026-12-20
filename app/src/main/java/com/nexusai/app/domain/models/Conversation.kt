@@ -27,7 +27,7 @@ data class ConversationMessage(
                 isPlayer = (map["isPlayer"] as? Boolean) ?: false,
                 content = map["content"]?.toString() ?: "",
                 timestamp = Timestamp.parse(map["timestamp"]?.toString() ?: Instant.now().toString()),
-                metadata = (map["metadata"] as? Map<*, *>)?.mapValues { it.value } ?: emptyMap()
+                metadata = ((map["metadata"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()).entries.associate { (k, v) -> k.toString() to v }
             )
         }
     }
@@ -56,7 +56,7 @@ data class ConversationSession(
                 createdAt = Timestamp.parse(map["createdAt"]?.toString() ?: Instant.now().toString()),
                 lastUpdatedAt = Timestamp.parse(map["lastUpdatedAt"]?.toString() ?: Instant.now().toString()),
                 messageCount = (map["messageCount"] as? Int) ?: 0,
-                metadata = (map["metadata"] as? Map<*, *>)?.mapValues { it.value } ?: emptyMap()
+                metadata = ((map["metadata"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()).entries.associate { (k, v) -> k.toString() to v }
             )
         }
     }
