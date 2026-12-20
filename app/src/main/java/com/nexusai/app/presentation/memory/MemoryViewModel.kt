@@ -1,6 +1,9 @@
 package com.nexusai.app.presentation.memory
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexusai.app.domain.models.*
@@ -12,7 +15,7 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
     private val app = application.applicationContext as com.nexusai.app.NexusApplication
     private val useCases: MemoryUseCases = app.memoryUseCases
 
-    var memories by androidx.lifecycle.MutableLiveData(emptyList<MemoryEntry>())
+    var memories by mutableStateOf(emptyList<MemoryEntry>())
         private set
 
     var status by androidx.lifecycle.MutableLiveData<String?>(null)
@@ -20,13 +23,13 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
 
     fun loadForNpc(npcId: String) {
         viewModelScope.launch {
-            memories.value = useCases.getByNpc(npcId)
+            memories = useCases.getByNpc(npcId)
         }
     }
 
     fun loadByType(npcId: String, type: String) {
         viewModelScope.launch {
-            memories.value = useCases.getByType(npcId, type)
+            memories = useCases.getByType(npcId, type)
         }
     }
 
@@ -43,14 +46,14 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
             )
             useCases.save(entry)
             loadForNpc(npcId)
-            status.value = "Recuerdo añadido"
+            status = "Recuerdo añadido"
         }
     }
 
     fun delete(id: String) {
         viewModelScope.launch {
             useCases.delete(id)
-            status.value = "Recuerdo eliminado"
+            status = "Recuerdo eliminado"
         }
     }
 
@@ -58,7 +61,7 @@ class MemoryViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             useCases.consolidate(npcId, threshold)
             loadForNpc(npcId)
-            status.value = "Memoria consolidada"
+            status = "Memoria consolidada"
         }
     }
 }

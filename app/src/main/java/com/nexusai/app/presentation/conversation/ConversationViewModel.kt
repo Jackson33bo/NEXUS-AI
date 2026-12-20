@@ -1,6 +1,9 @@
 package com.nexusai.app.presentation.conversation
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexusai.app.domain.models.*
@@ -16,16 +19,16 @@ class ConversationViewModel(application: Application) : AndroidViewModel(applica
     private val npcUseCases: NpcUseCases = app.npcUseCases
     private val core: NexusCore = app.core
 
-    var sessions by androidx.lifecycle.MutableLiveData(emptyList<ConversationSession>())
+    var sessions by mutableStateOf(emptyList<ConversationSession>())
         private set
 
-    var messages by androidx.lifecycle.MutableLiveData(emptyList<ConversationMessage>())
+    var messages by mutableStateOf(emptyList<ConversationMessage>())
         private set
 
     var currentSession by androidx.lifecycle.MutableLiveData<ConversationSession?>(null)
         private set
 
-    var generating by androidx.lifecycle.MutableLiveData(false)
+    var generating by mutableStateOf(false)
         private set
 
     var response by androidx.lifecycle.MutableLiveData<String?>(null)
@@ -35,54 +38,54 @@ class ConversationViewModel(application: Application) : AndroidViewModel(applica
         private set
 
     fun loadSessionsForNpc(npcId: String) {
-        sessions.value = conversationUseCases.getSessionsForNpc(npcId)
+        sessions = conversationUseCases.getSessionsForNpc(npcId)
     }
 
     fun createSession(npcId: String, title: String) {
         viewModelScope.launch {
             val session = conversationUseCases.createSession(npcId, title)
-            currentSession.value = session
+            currentSession = session
             loadSessionsForNpc(npcId)
-            messages.value = emptyList()
-            status.value = "Sesión creada"
+            messages = emptyList()
+            status = "Sesión creada"
         }
     }
 
     fun selectSession(session: ConversationSession) {
-        currentSession.value = session
-        messages.value = conversationUseCases.getMessages(session.id.value)
+        currentSession = session
+        messages = conversationUseCases.getMessages(session.id.value)
     }
 
     fun sendPlayerMessage(npcId: String, content: String) {
         val session = currentSession.value
             ?: conversationUseCases.createSession(npcId, "Sesión con $npcId")
-        currentSession.value = session
+        currentSession = session
 
         val playerMsg = conversationUseCases.sendMessage(session.id.value, npcId, content, true)
-        val current = messages.value ?: emptyList()
-        messages.value = current + listOf(playerMsg)
+        val current = messages ?: emptyList()
+        messages = current + listOf(playerMsg)
 
-        generating.value = true
-        response.value = null
+        generating = true
+        response = null
 
         viewModelScope.launch {
             try {
                 val result = core.processMessage(npcId, content, mapOf("sessionId" to session.id.value))
                 val npcMsg = conversationUseCases.sendMessage(session.id.value, npcId, result.response, false)
-                val updated = messages.value ?: emptyList()
-                messages.value = updated + listOf(npcMsg)
-                response.value = result.response
-                status.value = "Respuesta generada"
+                val updated = messages ?: emptyList()
+                messages = updated + listOf(npcMsg)
+                response = result.response
+                status = "Respuesta generada"
             } catch (e: Exception) {
-                status.value = "Error: ${e.message}"
+                status = "Error: ${e.message}"
             } finally {
-                generating.value = false
+                generating = false
             }
         }
     }
 
     fun cancelGeneration() {
-        generating.value = false
-        status.value = "Generación cancelada"
+        generating = false
+        status = "Generación cancelada"
     }
 }

@@ -40,7 +40,7 @@ fun NexusSection(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        HorizontalDivider()
+        Divider()
         content()
     }
 }

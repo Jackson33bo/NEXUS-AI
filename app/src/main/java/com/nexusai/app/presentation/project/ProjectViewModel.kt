@@ -1,6 +1,9 @@
 package com.nexusai.app.presentation.project
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexusai.app.domain.models.Project
@@ -12,7 +15,7 @@ class ProjectViewModel(application: Application) : AndroidViewModel(application)
     private val app = application.applicationContext as com.nexusai.app.NexusApplication
     private val useCases: ProjectUseCases = app.projectUseCases
 
-    var projects by androidx.lifecycle.MutableLiveData(emptyList<Project>())
+    var projects by mutableStateOf(emptyList<Project>())
         private set
 
     var status by androidx.lifecycle.MutableLiveData<String?>(null)
@@ -24,7 +27,7 @@ class ProjectViewModel(application: Application) : AndroidViewModel(application)
 
     fun load() {
         viewModelScope.launch {
-            projects.value = useCases.getAll()
+            projects = useCases.getAll()
         }
     }
 
@@ -32,7 +35,7 @@ class ProjectViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val project = useCases.create(name)
             load()
-            status.value = "Proyecto creado: ${project.name}"
+            status = "Proyecto creado: ${project.name}"
         }
     }
 
@@ -40,7 +43,7 @@ class ProjectViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             useCases.save(project)
             load()
-            status.value = "Proyecto guardado"
+            status = "Proyecto guardado"
         }
     }
 
@@ -48,7 +51,7 @@ class ProjectViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             useCases.delete(id)
             load()
-            status.value = "Proyecto eliminado"
+            status = "Proyecto eliminado"
         }
     }
 

@@ -1,6 +1,9 @@
 package com.nexusai.app.presentation.npccreator
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexusai.app.domain.models.*
@@ -12,7 +15,7 @@ class NpcCreatorViewModel(application: Application) : AndroidViewModel(applicati
     private val app = application.applicationContext as com.nexusai.app.NexusApplication
     private val useCases: NpcUseCases = app.npcUseCases
 
-    var npcs by androidx.lifecycle.MutableLiveData(emptyList<Npc>())
+    var npcs by mutableStateOf(emptyList<Npc>())
         private set
 
     var selected by androidx.lifecycle.MutableLiveData<Npc?>(null)
@@ -26,11 +29,11 @@ class NpcCreatorViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun load() {
-        npcs.value = useCases.getAll()
+        npcs = useCases.getAll()
     }
 
     fun select(npc: Npc) {
-        selected.value = npc
+        selected = npc
     }
 
     fun createDefault(name: String, profession: String) {
@@ -38,7 +41,7 @@ class NpcCreatorViewModel(application: Application) : AndroidViewModel(applicati
             val npc = useCases.createDefault(name, profession)
             useCases.save(npc)
             load()
-            status.value = "NPC creado: ${npc.personality.name}"
+            status = "NPC creado: ${npc.personality.name}"
         }
     }
 
@@ -46,14 +49,14 @@ class NpcCreatorViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             useCases.updatePersonality(id, personality)
             load()
-            status.value = "Personalidad guardada"
+            status = "Personalidad guardada"
         }
     }
 
     fun updateEmotion(id: String, state: EmotionState) {
         viewModelScope.launch {
             useCases.updateEmotion(id, state)
-            status.value = "Estado emocional actualizado"
+            status = "Estado emocional actualizado"
         }
     }
 
@@ -61,15 +64,15 @@ class NpcCreatorViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             useCases.delete(id)
             load()
-            selected.value = null
-            status.value = "NPC eliminado"
+            selected = null
+            status = "NPC eliminado"
         }
     }
 
     fun adjustRelationship(npcId: String, targetId: String, rel: Relationship) {
         viewModelScope.launch {
             useCases.adjustRelationship(npcId, targetId, rel)
-            status.value = "Relación actualizada"
+            status = "Relación actualizada"
         }
     }
 }

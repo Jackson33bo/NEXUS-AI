@@ -1,6 +1,9 @@
 package com.nexusai.app.presentation.engine
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexusai.app.domain.models.ModelInfo
@@ -15,13 +18,13 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
     private val useCases: ModelUseCases = app.modelUseCases
     private val inference: InferenceEngine = app.inferenceEngine
 
-    var models by androidx.lifecycle.MutableLiveData(emptyList<ModelInfo>())
+    var models by mutableStateOf(emptyList<ModelInfo>())
         private set
 
     var status by androidx.lifecycle.MutableLiveData<String?>(null)
         private set
 
-    var isBusy by androidx.lifecycle.MutableLiveData(false)
+    var isBusy by mutableStateOf(false)
         private set
 
     init {
@@ -29,28 +32,28 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun load() {
-        models.value = useCases.getAll()
+        models = useCases.getAll()
     }
 
     fun save(model: ModelInfo) {
         viewModelScope.launch {
             useCases.save(model)
             load()
-            status.value = "Modelo guardado"
+            status = "Modelo guardado"
         }
     }
 
     fun setActive(id: String) {
         viewModelScope.launch {
             useCases.setActive(id)
-            status.value = "Modelo activo actualizado"
+            status = "Modelo activo actualizado"
         }
     }
 
     fun testInference(model: ModelInfo, prompt: String) {
         viewModelScope.launch {
-            isBusy.value = true
-            status.value = "Cargando modelo…"
+            isBusy = true
+            status = "Cargando modelo…"
             val ok = inference.loadModel(model, GenerationParams(
                 contextSize = model.contextSize,
                 temperature = model.temperature,
@@ -58,17 +61,17 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
                 threads = model.threads
             ))
             if (!ok) {
-                status.value = "No se pudo cargar el modelo"
-                isBusy.value = false
+                status = "No se pudo cargar el modelo"
+                isBusy = false
                 return@launch
             }
-            status.value = "Generando…"
+            status = "Generando…"
             inference.generate(prompt) { result ->
-                isBusy.value = false
+                isBusy = false
                 if (result.success) {
-                    status.value = "Inferencia completada (${result.tokensUsed} tokens)"
+                    status = "Inferencia completada (${result.tokensUsed} tokens)"
                 } else {
-                    status.value = "Error: ${result.error}"
+                    status = "Error: ${result.error}"
                 }
             }
         }
@@ -76,7 +79,7 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
 
     fun cancel() {
         inference.cancelCurrent()
-        status.value = "Inferencia cancelada"
-        isBusy.value = false
+        status = "Inferencia cancelada"
+        isBusy = false
     }
 }
