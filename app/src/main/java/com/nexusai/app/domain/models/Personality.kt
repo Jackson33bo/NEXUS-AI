@@ -125,8 +125,10 @@ data class Personality(
     companion object {
         fun fromMap(map: Map<String, *>): Personality {
             val traits = (map["traits"] as? List<*>)
-                ?.mapNotNull { it as? Map<*, *> ->
-                    Trait(it["name"]?.toString() ?: "", (it["intensity"] as? Double) ?: 0.5)
+                ?.mapNotNull { it ->
+                    (it as? Map<*, *>)?.let { traitMap ->
+                        Trait(traitMap["name"]?.toString() ?: "", (traitMap["intensity"] as? Double) ?: 0.5)
+                    }
                 } ?: emptyList()
             return Personality(
                 name = map["name"]?.toString() ?: "",

@@ -53,6 +53,7 @@ data class BehaviorGraph(
 ) {
     fun nodeById(id: NodeId): BehaviorNode? = nodes.firstOrNull { it.id == id }
     fun outgoingEdges(from: NodeId): List<BehaviorEdge> = edges.filter { it.sourceNodeId == from }
+    fun outgoing(from: NodeId): List<BehaviorEdge> = edges.filter { it.sourceNodeId == from }
 
     fun toMap(): Map<String, Any?> =
         mapOf("id" to id, "name" to name, "npcId" to npcId,
@@ -70,37 +71,43 @@ data class BehaviorGraph(
 
     companion object {
         fun fromMap(map: Map<String, *>): BehaviorGraph {
-            val nodes = (map["nodes"] as? List<*>)?.mapNotNull { it as? Map<*, *> ->
-                BehaviorNode(
-                    id = NodeId(it["id"]?.toString() ?: UUID.randomUUID().toString()),
-                    type = when (it["type"]?.toString()) {
-                        "Condition" -> NodeType.Condition
-                        "Decision" -> NodeType.Decision
-                        "Goal" -> NodeType.Goal
-                        "Action" -> NodeType.Action
-                        "Event" -> NodeType.Event
-                        "Wait" -> NodeType.Wait
-                        "End" -> NodeType.End
-                        else -> NodeType.Start
-                    },
-                    label = it["label"]?.toString() ?: "",
-                    condition = it["condition"]?.toString() ?: "",
-                    action = it["action"]?.toString() ?: "",
-                    waitMs = (it["waitMs"] as? Long) ?: (it["waitMs"] as? Int)?.toLong() ?: 0L,
-                    posX = (it["posX"] as? Float) ?: 0f,
-                    posY = (it["posY"] as? Float) ?: 0f,
-                    metadata = (it["metadata"] as? Map<*, *>)?.mapValues { it.value } ?: emptyMap()
-                )
-            } ?: emptyList()
-            val edges = (map["edges"] as? List<*>)?.mapNotNull { it as? Map<*, *> ->
-                BehaviorEdge(
-                    id = it["id"]?.toString() ?: UUID.randomUUID().toString(),
-                    sourceNodeId = NodeId(it["sourceNodeId"]?.toString() ?: UUID.randomUUID().toString()),
-                    targetNodeId = NodeId(it["targetNodeId"]?.toString() ?: UUID.randomUUID().toString()),
-                    condition = it["condition"]?.toString() ?: "",
-                    metadata = (it["metadata"] as? Map<*, *>)?.mapValues { it.value } ?: emptyMap()
-                )
-            } ?: emptyList()
+            val nodes = (map["nodes"] as? List<*>)
+                ?.mapNotNull { it ->
+                    (it as? Map<*, *>)?.let { nodeMap ->
+                        BehaviorNode(
+                            id = NodeId(nodeMap["id"]?.toString() ?: UUID.randomUUID().toString()),
+                            type = when (nodeMap["type"]?.toString()) {
+                                "Condition" -> NodeType.Condition
+                                "Decision" -> NodeType.Decision
+                                "Goal" -> NodeType.Goal
+                                "Action" -> NodeType.Action
+                                "Event" -> NodeType.Event
+                                "Wait" -> NodeType.Wait
+                                "End" -> NodeType.End
+                                else -> NodeType.Start
+                            },
+                            label = nodeMap["label"]?.toString() ?: "",
+                            condition = nodeMap["condition"]?.toString() ?: "",
+                            action = nodeMap["action"]?.toString() ?: "",
+                            waitMs = (nodeMap["waitMs"] as? Long) ?: (nodeMap["waitMs"] as? Int)?.toLong() ?: 0L,
+                            posX = (nodeMap["posX"] as? Float) ?: 0f,
+                            posY = (nodeMap["posY"] as? Float) ?: 0f,
+                            metadata = (nodeMap["metadata"] as? Map<*, *>)?.mapValues { it.value } ?: emptyMap()
+                        )
+                    } ?: emptyList()
+                } ?: emptyList()
+            val edges = (map["edges"] as? List<*>)
+                ?.mapNotNull { it ->
+                    (it as? Map<*, *>)?.let { edgeMap ->
+                        BehaviorEdge(
+                            id = edgeMap["id"]?.toString() ?: UUID.randomUUID().toString(),
+                            sourceNodeId = NodeId(edgeMap["sourceNodeId"]?.toString() ?: UUID.randomUUID().toString()),
+                            targetNodeId = NodeId(edgeMap["targetNodeId"]?.toString() ?: UUID.randomUUID().toString()),
+                            condition = edgeMap["condition"]?.toString() ?: "",
+                            metadata = (edgeMap["metadata"] as? Map<*, *>)?.mapValues { it.value } ?: emptyMap()
+                        )
+                    } ?: emptyList()
+                } ?: emptyList()
             val entryId = map["entryNodeId"]?.let { NodeId(it.toString()) }
             return BehaviorGraph(
                 id = map["id"]?.toString() ?: UUID.randomUUID().toString(),
@@ -167,6 +174,16 @@ data class Project(
     companion object {
         fun fromMap(map: Map<String, *>): Project {
             val worldMap = map["world"] as? Map<*, *> ?: emptyMap()
+            val chars = (map["characters"] as? List<*>)
+                ?.mapNotNull { it ->
+                    (it as? Map<*, *>)?.let { charMap -> Npc.fromMap(charMap) }
+                } ?: emptyList()
+            val rels = (map["relationships"] as? Map<*, *>)?.mapValues { it.value as? Map<*, *> ?: emptyMap() }
+                ?.mapValues { Relationship.fromMap(it.value) } ?: emptyMap()
+            val behs = (map["behaviors"] as? List<*>)
+                ?.mapNotNull { it ->
+                    (it as? Map<*, *>)?.let { behMap -> BehaviorGraph.fromMap(behMap) }
+                } ?: emptyList()
             return Project(
                 id = ProjectId(map["id"]?.toString() ?: UUID.randomUUID().toString()),
                 name = map["name"]?.toString() ?: "Proyecto NEXUS",
@@ -179,14 +196,9 @@ data class Project(
                     facts = (worldMap["facts"] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList(),
                     factions = (worldMap["factions"] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
                 ),
-                characters = (map["characters"] as? List<*>)?.mapNotNull { it as? Map<*, *> ->
-                    Npc.fromMap(it)
-                } ?: emptyList(),
-                relationships = (map["relationships"] as? Map<*, *>)?.mapValues { it.value as? Map<*, *> ?: emptyMap() }
-                    ?.mapValues { Relationship.fromMap(it.value) } ?: emptyMap(),
-                behaviors = (map["behaviors"] as? List<*>)?.mapNotNull { it as? Map<*, *> ->
-                    BehaviorGraph.fromMap(it)
-                } ?: emptyList(),
+                characters = chars,
+                relationships = rels,
+                behaviors = behs,
                 createdAt = Timestamp.parse(map["createdAt"]?.toString() ?: Instant.now().toString()),
                 updatedAt = Timestamp.parse(map["updatedAt"]?.toString() ?: Instant.now().toString())
             )
