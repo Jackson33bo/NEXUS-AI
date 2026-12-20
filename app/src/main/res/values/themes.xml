@@ -8,15 +8,11 @@
         <item name="colorTertiary">@color/nexus_tertiary</item>
         <item name="colorSurface">@color/nexus_surface</item>
         <item name="colorSurfaceVariant">@color/nexus_surface_variant</item>
-        <item name="colorBackground">@color/nexus_background</item>
         <item name="colorOnPrimary">@color/nexus_on_primary</item>
         <item name="colorOnSecondary">@color/nexus_on_secondary</item>
         <item name="colorOnSurface">@color/nexus_on_surface</item>
-        <item name="colorOnBackground">@color/nexus_on_background</item>
         <item name="colorOutline">@color/nexus_outline</item>
-        <item name="colorScrim">@color/nexus_scrim</item>
         <item name="android:windowBackground">@color/nexus_background</item>
-        <item name="material3:colorPrimary">@color/nexus_primary</item>
     </style>
 
     <style name="AppTheme.Splash" parent="AppTheme">
