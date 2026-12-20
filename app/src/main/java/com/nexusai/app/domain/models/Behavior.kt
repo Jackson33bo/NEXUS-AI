@@ -1,5 +1,8 @@
 package com.nexusai.app.domain.models
 
+import java.time.Instant
+import java.util.UUID
+
 /** Nodo del gráfico de comportamiento (motor de reglas/estados real). */
 sealed class NodeType {
     object Start : NodeType()
@@ -71,44 +74,47 @@ data class BehaviorGraph(
 
     companion object {
         fun fromMap(map: Map<String, *>): BehaviorGraph {
-            val nodes = (map["nodes"] as? List<*>)
-                ?.mapNotNull { it ->
-                    (it as? Map<*, *>)?.let { nodeMap ->
-                        BehaviorNode(
-                            id = NodeId(nodeMap["id"]?.toString() ?: UUID.randomUUID().toString()),
-                            type = when (nodeMap["type"]?.toString()) {
-                                "Condition" -> NodeType.Condition
-                                "Decision" -> NodeType.Decision
-                                "Goal" -> NodeType.Goal
-                                "Action" -> NodeType.Action
-                                "Event" -> NodeType.Event
-                                "Wait" -> NodeType.Wait
-                                "End" -> NodeType.End
-                                else -> NodeType.Start
-                            },
-                            label = nodeMap["label"]?.toString() ?: "",
-                            condition = nodeMap["condition"]?.toString() ?: "",
-                            action = nodeMap["action"]?.toString() ?: "",
-                            waitMs = (nodeMap["waitMs"] as? Long) ?: (nodeMap["waitMs"] as? Int)?.toLong() ?: 0L,
-                            posX = (nodeMap["posX"] as? Float) ?: 0f,
-                            posY = (nodeMap["posY"] as? Float) ?: 0f,
-                            metadata = (nodeMap["metadata"] as? Map<*, *>)?.mapValues { it.value } ?: emptyMap()
-                        )
-                    } ?: emptyList()
-                } ?: emptyList()
-            val edges = (map["edges"] as? List<*>)
-                ?.mapNotNull { it ->
-                    (it as? Map<*, *>)?.let { edgeMap ->
-                        BehaviorEdge(
-                            id = edgeMap["id"]?.toString() ?: UUID.randomUUID().toString(),
-                            sourceNodeId = NodeId(edgeMap["sourceNodeId"]?.toString() ?: UUID.randomUUID().toString()),
-                            targetNodeId = NodeId(edgeMap["targetNodeId"]?.toString() ?: UUID.randomUUID().toString()),
-                            condition = edgeMap["condition"]?.toString() ?: "",
-                            metadata = (edgeMap["metadata"] as? Map<*, *>)?.mapValues { it.value } ?: emptyMap()
-                        )
-                    } ?: emptyList()
-                } ?: emptyList()
-            val entryId = map["entryNodeId"]?.let { NodeId(it.toString()) }
+            val nodes = (map["nodes"] as? List<*>)?.mapNotNull { item ->
+                val nodeMap = item as? Map<*, *> ?: return@mapNotNull null
+                val type = when (nodeMap["type"]?.toString()) {
+                    "Condition" -> NodeType.Condition
+                    "Decision" -> NodeType.Decision
+                    "Goal" -> NodeType.Goal
+                    "Action" -> NodeType.Action
+                    "Event" -> NodeType.Event
+                    "Wait" -> NodeType.Wait
+                    "End" -> NodeType.End
+                    else -> NodeType.Start
+                }
+                val metadataAny = nodeMap["metadata"] as? Map<*, *>
+                val metadata = metadataAny?.entries?.associate { (k, v) -> k.toString() to v } ?: emptyMap<String, Any?>()
+                BehaviorNode(
+                    id = NodeId(nodeMap["id"]?.toString() ?: UUID.randomUUID().toString()),
+                    type = type,
+                    label = nodeMap["label"]?.toString() ?: "",
+                    condition = nodeMap["condition"]?.toString() ?: "",
+                    action = nodeMap["action"]?.toString() ?: "",
+                    waitMs = (nodeMap["waitMs"] as? Number)?.toLong() ?: 0L,
+                    posX = (nodeMap["posX"] as? Number)?.toFloat() ?: 0f,
+                    posY = (nodeMap["posY"] as? Number)?.toFloat() ?: 0f,
+                    metadata = metadata
+                )
+            } ?: emptyList()
+
+            val edges = (map["edges"] as? List<*>)?.mapNotNull { item ->
+                val edgeMap = item as? Map<*, *> ?: return@mapNotNull null
+                val metadataAny = edgeMap["metadata"] as? Map<*, *>
+                val metadata = metadataAny?.entries?.associate { (k, v) -> k.toString() to v } ?: emptyMap<String, Any?>()
+                BehaviorEdge(
+                    id = edgeMap["id"]?.toString() ?: UUID.randomUUID().toString(),
+                    sourceNodeId = NodeId(edgeMap["sourceNodeId"]?.toString() ?: UUID.randomUUID().toString()),
+                    targetNodeId = NodeId(edgeMap["targetNodeId"]?.toString() ?: UUID.randomUUID().toString()),
+                    condition = edgeMap["condition"]?.toString() ?: "",
+                    metadata = metadata
+                )
+            } ?: emptyList()
+
+            val entryId = map["entryNodeId"]?.toString()?.let { NodeId(it) }
             return BehaviorGraph(
                 id = map["id"]?.toString() ?: UUID.randomUUID().toString(),
                 name = map["name"]?.toString() ?: "Comportamiento",
@@ -173,22 +179,24 @@ data class Project(
 
     companion object {
         fun fromMap(map: Map<String, *>): Project {
-            val worldMap = map["world"] as? Map<*, *> ?: emptyMap()
-            val chars = (map["characters"] as? List<*>)
-                ?.mapNotNull { it ->
-                    (it as? Map<*, *>)?.let { charMap -> Npc.fromMap(charMap) }
-                } ?: emptyList()
-            val rels = (map["relationships"] as? Map<*, *>)?.mapValues { it.value as? Map<*, *> ?: emptyMap() }
-                ?.mapValues { Relationship.fromMap(it.value) } ?: emptyMap()
-            val behs = (map["behaviors"] as? List<*>)
-                ?.mapNotNull { it ->
-                    (it as? Map<*, *>)?.let { behMap -> BehaviorGraph.fromMap(behMap) }
-                } ?: emptyList()
+            val worldMap = (map["world"] as? Map<*, *>)?.entries?.associate { (k, v) -> k.toString() to v } ?: emptyMap<String, Any?>()
+            val chars = (map["characters"] as? List<*>)?.mapNotNull { item ->
+                val m = (item as? Map<*, *>)?.entries?.associate { (k, v) -> k.toString() to v } ?: return@mapNotNull null
+                Npc.fromMap(m)
+            } ?: emptyList()
+            val rels = (map["relationships"] as? Map<*, *>)?.entries?.associate { (k, v) ->
+                val m = (v as? Map<*, *>)?.entries?.associate { (k2, v2) -> k2.toString() to v2 } ?: emptyMap<String, Any?>()
+                k.toString() to Relationship.fromMap(m)
+            } ?: emptyMap()
+            val behs = (map["behaviors"] as? List<*>)?.mapNotNull { item ->
+                val m = (item as? Map<*, *>)?.entries?.associate { (k, v) -> k.toString() to v } ?: return@mapNotNull null
+                BehaviorGraph.fromMap(m)
+            } ?: emptyList()
             return Project(
                 id = ProjectId(map["id"]?.toString() ?: UUID.randomUUID().toString()),
                 name = map["name"]?.toString() ?: "Proyecto NEXUS",
                 description = map["description"]?.toString() ?: "",
-                version = (map["version"] as? Int) ?: 1,
+                version = (map["version"] as? Number)?.toInt() ?: 1,
                 world = WorldInfo(
                     name = worldMap["name"]?.toString() ?: "Mundo NEXUS",
                     description = worldMap["description"]?.toString() ?: "",

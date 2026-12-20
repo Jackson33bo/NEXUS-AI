@@ -30,7 +30,7 @@ class JsonRepositories(
 
     // --- Npc ---
     fun getAllNpcs(): List<Npc> = npcsDir.listFiles()
-        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { Npc.fromMap(it) } }
+        ?.mapNotNull { Json.fromMap(it.readText())?.let { Npc.fromMap(it) } }
         ?: emptyList()
 
     fun getNpcById(id: String): Npc? {
@@ -77,7 +77,7 @@ class JsonRepositories(
     fun getMemoryById(id: String): MemoryEntry? = null
 
     fun getMemoriesByNpc(npcId: String): List<MemoryEntry> = memoriesDir.listFiles()
-        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { MemoryEntry.fromMap(it) } }
+        ?.mapNotNull { Json.fromMap(it.readText())?.let { MemoryEntry.fromMap(it) } }
         ?.filter { it.npcId.value == npcId }
         ?: emptyList()
 
@@ -93,7 +93,7 @@ class JsonRepositories(
     }
 
     private fun getAllMemories(): List<MemoryEntry> = memoriesDir.listFiles()
-        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { MemoryEntry.fromMap(it) } }
+        ?.mapNotNull { Json.fromMap(it.readText())?.let { MemoryEntry.fromMap(it) } }
         ?: emptyList()
 
     fun deleteMemory(id: String) {
@@ -117,7 +117,7 @@ class JsonRepositories(
 
     // --- Model ---
     fun getAllModels(): List<ModelInfo> = modelsDir.listFiles()
-        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { ModelInfo.fromMap(it) } }
+        ?.mapNotNull { Json.fromMap(it.readText())?.let { ModelInfo.fromMap(it) } }
         ?: emptyList()
 
     fun getModelById(id: String): ModelInfo? {
@@ -156,7 +156,7 @@ class JsonRepositories(
     }
 
     fun getSessionsForNpc(npcId: String): List<ConversationSession> = sessionsDir.listFiles()
-        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { ConversationSession.fromMap(it) } }
+        ?.mapNotNull { Json.fromMap(it.readText())?.let { ConversationSession.fromMap(it) } }
         ?.filter { it.npcId.value == npcId }
         ?: emptyList()
 
@@ -182,7 +182,7 @@ class JsonRepositories(
 
     // --- Project ---
     fun getAllProjects(): List<Project> = projectsDir.listFiles()
-        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { Project.fromMap(it) } }
+        ?.mapNotNull { Json.fromMap(it.readText())?.let { Project.fromMap(it) } }
         ?: emptyList()
 
     fun getProjectById(id: String): Project? {
@@ -216,7 +216,8 @@ class JsonRepositories(
                 val entry = zip.getEntry("project.json") ?: return@use null
                 val input = zip.getInputStream(entry)
                 val json = input.bufferedReader().readText()
-                Project.fromMap(Json.fromMap(json))
+                val map = Json.fromMap(json) ?: return@use null
+                Project.fromMap(map)
             }
         } catch (e: Exception) {
             null
@@ -235,12 +236,12 @@ class JsonRepositories(
     }
 
     fun getBehaviorsByNpc(npcId: String): List<BehaviorGraph> = behaviorsDir.listFiles()
-        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { BehaviorGraph.fromMap(it) } }
+        ?.mapNotNull { Json.fromMap(it.readText())?.let { BehaviorGraph.fromMap(it) } }
         ?.filter { it.npcId == npcId }
         ?: emptyList()
 
     fun getAllBehaviors(): List<BehaviorGraph> = behaviorsDir.listFiles()
-        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { BehaviorGraph.fromMap(it) } }
+        ?.mapNotNull { Json.fromMap(it.readText())?.let { BehaviorGraph.fromMap(it) } }
         ?: emptyList()
 
     fun deleteBehavior(id: String) { File(behaviorsDir, "$id.json").delete() }

@@ -15,6 +15,7 @@ import com.nexusai.app.engine.personality.PersonalityEngine
 import com.nexusai.app.engine.relationship.RelationshipEngine
 import com.nexusai.app.engine.simulation.NpcSimulation
 import com.nexusai.app.engine.world.WorldEngine
+import com.nexusai.app.engine.ResponseValidator
 
 /** Contenedor de dependencias de la aplicación (inyección manual ligera). */
 class NexusApplication : Application() {
@@ -114,7 +115,7 @@ class NexusApplication : Application() {
                 emotionEngine.getState(npcId).let { if (it.emotions.isEmpty()) null else it }
             override fun updateState(npcId: String, state: EmotionState) =
                 emotionEngine.saveState(npcId, state)
-            override fun decay(npcId: String, factor: Double) = emotionEngine.decay(npcId, factor)
+            override fun decay(npcId: String, factor: Double) { emotionEngine.decay(npcId, factor) }
         }
 
         relationshipUseCases = object : RelationshipUseCases {
@@ -304,8 +305,8 @@ class NexusApplication : Application() {
         ))
 
         // Guardar los tres NPCs
-        repositories.save(aldric)
-        repositories.save(elena)
-        repositories.save(marcus)
+        repositories.saveNpc(aldric)
+        repositories.saveNpc(elena)
+        repositories.saveNpc(marcus)
     }
 }
