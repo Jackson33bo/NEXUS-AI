@@ -2,200 +2,209 @@ package com.nexusai.app.data.repositories
 
 import android.content.Context
 import androidx.datastore.preferences.core.PreferencesDataStore
-import com.nexusai.app.data.database.AppDatabase
-import com.nexusai.app.data.database.EntityMapper
 import com.nexusai.app.data.storage.DataStoreProvider
+import com.nexusai.app.data.storage.Json
 import com.nexusai.app.domain.models.*
-import com.nexusai.app.domain.repositories.*
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import java.util.concurrent.Executors
+import java.io.File
 
-/** Implementación de los repositorios de dominio basada en Room + DataStore. */
-class RoomRepositories(
+/** Implementación de los repositorios de dominio basada en archivos JSON + DataStore.
+ * No requiere Room ni procesamiento de anotaciones. */
+class JsonRepositories(
     context: Context,
     private val dataStore: PreferencesDataStore
-) : NpcRepository,
-    MemoryRepository,
-    ModelRepository,
-    ConversationRepository,
-    ProjectRepository,
-    BehaviorRepository {
+) {
 
-    private val db = AppDatabase.getDatabase(context)
-    private val executor = Executors.newFixedThreadPool(2)
-    private val scope = CoroutineScope(Job() + Dispatchers.IO)
+    private val filesDir: File = context.filesDir
+    private val npcsDir = File(filesDir, "npcs")
+    private val memoriesDir = File(filesDir, "memories")
+    private val modelsDir = File(filesDir, "models")
+    private val sessionsDir = File(filesDir, "sessions")
+    private val projectsDir = File(filesDir, "projects")
+    private val behaviorsDir = File(filesDir, "behaviors")
 
-    // --- NpcRepository ---
-    override fun getAll(): List<Npc> =
-        runBlocking { withContext(Dispatchers.IO) { db.npcDao().getAll().map { it.toDomain() } } }
-
-    override fun getById(id: String): Npc? =
-        runBlocking { withContext(Dispatchers.IO) { db.npcDao().getById(id)?.toDomain() } }
-
-    override fun save(npc: Npc) {
-        scope.launch { db.npcDao().insert(npc.toEntity()) }
+    init {
+        npcsDir.mkdirs()
+        memoriesDir.mkdirs()
+        modelsDir.mkdirs()
+        sessionsDir.mkdirs()
+        projectsDir.mkdirs()
+        behaviorsDir.mkdirs()
     }
 
-    override fun delete(id: String) {
-        scope.launch {
-            val entity = db.npcDao().getById(id)
-            if (entity != null) db.npcDao().delete(entity)
+    // --- Npc ---
+    fun getAllNpcs(): List<Npc> = npcsDir.listFiles()
+        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { Npc.fromMap(it) } }
+        ?: emptyList()
+
+    fun getNpcById(id: String): Npc? {
+        val f = File(npcsDir, "$id.json")
+        if (!f.exists()) return null
+        return Json.fromMap(f.readText())?.let { Npc.fromMap(it) }
+    }
+
+    fun saveNpc(npc: Npc) {
+        File(npcsDir, "${npc.id.value}.json").writeText(Json.toJson(npc.toMap()))
+    }
+
+    fun deleteNpc(id: String) { File(npcsDir, "$id.json").delete() }
+
+    fun countNpcs(): Int = npcsDir.listFiles()?.size ?: 0
+
+    fun recentNpcs(limit: Int): List<Npc> =
+        getAllNpcs().sortedByDescending { it.updatedAt.value.toEpochMilli() }.take(limit)
+
+    fun savePersonality(id: String, personality: Personality) {
+        getNpcById(id)?.let { npc ->
+            saveNpc(npc.withPersonality(personality))
         }
     }
 
-    override fun count(): Int =
-        runBlocking { withContext(Dispatchers.IO) { db.npcDao().count() } }
-
-    override fun recent(limit: Int): List<Npc> =
-        getAll().sortedByDescending { it.updatedAt.value.toEpochMilli() }.take(limit)
-
-    override fun savePersonality(id: String, personality: Personality) {
-        scope.launch {
-            val entity = db.npcDao().getById(id) ?: return@launch
-            val updated = entity.copy(
-                personalityJson = com.nexusai.app.util.Json.toJson(personality.toMap()),
-                updatedAt = com.nexusai.app.domain.models.Timestamp.now().toIso()
-            )
-            db.npcDao().insert(updated)
+    fun saveEmotion(id: String, state: EmotionState) {
+        getNpcById(id)?.let { npc ->
+            saveNpc(npc.withEmotion(state))
         }
     }
 
-    override fun saveEmotion(id: String, state: EmotionState) {
-        scope.launch {
-            val entity = db.npcDao().getById(id) ?: return@launch
-            val updated = entity.copy(
-                emotionJson = com.nexusai.app.util.Json.toJson(state.toMap()),
-                updatedAt = com.nexusai.app.domain.models.Timestamp.now().toIso()
-            )
-            db.npcDao().insert(updated)
+    fun saveRelationship(npcId: String, targetId: String, rel: Relationship) {
+        getNpcById(npcId)?.let { npc ->
+            val updated = npc.withRelationship(targetId, rel)
+            saveNpc(updated)
         }
     }
 
-    override fun saveRelationship(npcId: String, targetId: String, rel: Relationship) {
-        scope.launch { db.relationshipDao().insert(rel.toEntity(npcId)) }
+    // --- Memory ---
+    fun saveMemory(entry: MemoryEntry) {
+        File(memoriesDir, "${entry.id.value}.json").writeText(Json.toJson(entry.toMap()))
     }
 
-    // --- MemoryRepository ---
-    override fun save(entry: MemoryEntry) {
-        scope.launch { db.memoryDao().insert(entry.toEntity(entry.npcId.value)) }
+    fun getMemoryById(id: String): MemoryEntry? = null
+
+    fun getMemoriesByNpc(npcId: String): List<MemoryEntry> = memoriesDir.listFiles()
+        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { MemoryEntry.fromMap(it) } }
+        ?.filter { it.npcId.value == npcId }
+        ?: emptyList()
+
+    fun getMemoriesByType(npcId: String, type: String): List<MemoryEntry> =
+        getMemoriesByNpc(npcId).filter { it.type.name == type }
+
+    fun searchMemories(query: String, npcId: String?, limit: Int): List<MemoryEntry> {
+        val all = if (npcId != null) getMemoriesByNpc(npcId) else getAllMemories()
+        val lower = query.lowercase()
+        return all.filter { it.content.lowercase().contains(lower) }
+            .sortedByDescending { it.importance }
+            .take(limit)
     }
 
-    override fun getById(id: String): MemoryEntry? = null
+    private fun getAllMemories(): List<MemoryEntry> = memoriesDir.listFiles()
+        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { MemoryEntry.fromMap(it) } }
+        ?: emptyList()
 
-    override fun getByNpc(npcId: String): List<MemoryEntry> =
-        runBlocking { withContext(Dispatchers.IO) { db.memoryDao().getByNpc(npcId).map { it.toDomain() } } }
-
-    override fun getByType(npcId: String, type: String): List<MemoryEntry> =
-        runBlocking { withContext(Dispatchers.IO) { db.memoryDao().getByType(npcId, type).map { it.toDomain() } } }
-
-    override fun search(query: String, npcId: String?, limit: Int): List<MemoryEntry> =
-        runBlocking {
-            withContext(Dispatchers.IO) {
-                val all = if (npcId != null) db.memoryDao().getByNpc(npcId) else emptyList()
-                val lower = query.lowercase()
-                all.filter { it.content.lowercase().contains(lower) }
-                    .sortedByDescending { it.importance }
-                    .take(limit)
-                    .map { it.toDomain() }
-            }
-        }
-
-    override fun delete(id: String) {}
-
-    override fun consolidate(npcId: String, threshold: Double) {
-        scope.launch { db.memoryDao().consolidate(npcId, threshold) }
-    }
-
-    override fun count(): Int = 0
-
-    // --- ModelRepository ---
-    override fun getAll(): List<ModelInfo> =
-        runBlocking { withContext(Dispatchers.IO) { db.modelDao().getAll().map { it.toDomain() } } }
-
-    override fun getById(id: String): ModelInfo? =
-        runBlocking { withContext(Dispatchers.IO) { db.modelDao().getById(id)?.toDomain() } }
-
-    override fun save(model: ModelInfo) {
-        scope.launch { db.modelDao().insert(model.toEntity()) }
-    }
-
-    override fun delete(id: String) {
-        scope.launch {
-            val entity = db.modelDao().getById(id)
-            if (entity != null) db.modelDao().delete(entity)
-        }
-    }
-
-    override fun setActive(id: String) {
-        scope.launch { DataStoreProvider.saveActiveModelId(dataStore, id) }
-    }
-
-    override fun getActive(): ModelInfo? {
-        return runBlocking {
-            withContext(Dispatchers.IO) {
-                DataStoreProvider.readActiveModelId(dataStore).first()?.let { id ->
-                    db.modelDao().getById(id)?.toDomain()
-                }
+    fun deleteMemory(id: String) {
+        memoriesDir.listFiles()?.forEach { file ->
+            val content = File(file).readText()
+            Json.fromMap(content)?.let { map ->
+                if (map["id"] == id) file.delete()
             }
         }
     }
 
-    // --- ConversationRepository ---
-    override fun saveSession(session: ConversationSession) {
-        scope.launch { db.sessionDao().insert(session.toEntity()) }
-    }
-
-    override fun getSession(id: String): ConversationSession? =
-        runBlocking { withContext(Dispatchers.IO) { db.sessionDao().getById(id)?.toDomain() } }
-
-    override fun getSessionsForNpc(npcId: String): List<ConversationSession> =
-        runBlocking { withContext(Dispatchers.IO) { db.sessionDao().getByNpc(npcId).map { it.toDomain() } } }
-
-    override fun saveMessage(message: ConversationMessage) {
-        scope.launch { db.messageDao().insert(message.toEntity()) }
-    }
-
-    override fun getMessages(sessionId: String): List<ConversationMessage> =
-        runBlocking { withContext(Dispatchers.IO) { db.messageDao().getBySession(sessionId).map { it.toDomain() } } }
-
-    override fun deleteSession(id: String) {
-        scope.launch {
-            val session = db.sessionDao().getById(id)
-            if (session != null) {
-                db.messageDao().deleteBySession(id)
-                db.sessionDao().delete(session)
+    fun consolidateMemories(npcId: String, threshold: Double) {
+        getMemoriesByNpc(npcId).forEach { entry ->
+            if (entry.importance >= threshold) {
+                saveMemory(entry.copy(consolidated = true))
             }
         }
     }
 
-    // --- ProjectRepository ---
-    override fun getAll(): List<Project> =
-        runBlocking { withContext(Dispatchers.IO) { db.projectDao().getAll().map { it.toDomain() } } }
+    fun countMemories(): Int = 0
 
-    override fun getById(id: String): Project? =
-        runBlocking { withContext(Dispatchers.IO) { db.projectDao().getById(id)?.toDomain() } }
+    // --- Model ---
+    fun getAllModels(): List<ModelInfo> = modelsDir.listFiles()
+        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { ModelInfo.fromMap(it) } }
+        ?: emptyList()
 
-    override fun save(project: Project) {
-        scope.launch { db.projectDao().insert(project.toEntity()) }
+    fun getModelById(id: String): ModelInfo? {
+        val f = File(modelsDir, "$id.json")
+        if (!f.exists()) return null
+        return Json.fromMap(f.readText())?.let { ModelInfo.fromMap(it) }
     }
 
-    override fun delete(id: String) {
-        scope.launch {
-            val entity = db.projectDao().getById(id)
-            if (entity != null) db.projectDao().delete(entity)
-        }
+    fun saveModel(model: ModelInfo) {
+        File(modelsDir, "${model.id.value}.json").writeText(Json.toJson(model.toMap()))
     }
 
-    override fun exportToZip(project: Project, destination: String): Boolean {
+    fun deleteModel(id: String) { File(modelsDir, "$id.json").delete() }
+
+    fun setActiveModel(id: String) {
+        File(filesDir, "active_model.txt").writeText(id)
+    }
+
+    fun getActiveModel(): ModelInfo? {
+        val f = File(filesDir, "active_model.txt")
+        if (!f.exists()) return null
+        val id = f.readText().trim()
+        if (id.isEmpty()) return null
+        return getModelById(id)
+    }
+
+    // --- Conversation ---
+    fun saveSession(session: ConversationSession) {
+        File(sessionsDir, "${session.id.value}.json").writeText(Json.toJson(session.toMap()))
+    }
+
+    fun getSession(id: String): ConversationSession? {
+        val f = File(sessionsDir, "$id.json")
+        if (!f.exists()) return null
+        return Json.fromMap(f.readText())?.let { ConversationSession.fromMap(it) }
+    }
+
+    fun getSessionsForNpc(npcId: String): List<ConversationSession> = sessionsDir.listFiles()
+        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { ConversationSession.fromMap(it) } }
+        ?.filter { it.npcId.value == npcId }
+        ?: emptyList()
+
+    fun saveMessage(message: ConversationMessage) {
+        val file = File(sessionsDir, "${message.sessionId.value}.json")
+        val existing = if (file.exists()) (Json.fromMap(file.readText())?.toMutableMap() ?: mutableMapOf<String, Any?>()) else mutableMapOf<String, Any?>()
+        val messages = ((existing["messages"] as? List<*>)?.mapNotNull { (it as? Map<*, *>)?.mapKeys { e -> e.key.toString() } } ?: emptyList()).toMutableList()
+        messages.add(message.toMap().mapKeys { e -> e.key.toString() })
+        existing["messages"] = messages
+        file.writeText(Json.toJson(existing))
+    }
+
+    fun getMessages(sessionId: String): List<ConversationMessage> {
+        val file = File(sessionsDir, "$sessionId.json")
+        if (!file.exists()) return emptyList()
+        val map = Json.fromMap(file.readText()) ?: return emptyList()
+        return (map["messages"] as? List<*>)?.mapNotNull { item ->
+            (item as? Map<*, *>)?.let { ConversationMessage.fromMap(it.mapKeys { e -> e.key.toString() }) }
+        } ?: emptyList()
+    }
+
+    fun deleteSession(id: String) { File(sessionsDir, "$id.json").delete() }
+
+    // --- Project ---
+    fun getAllProjects(): List<Project> = projectsDir.listFiles()
+        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { Project.fromMap(it) } }
+        ?: emptyList()
+
+    fun getProjectById(id: String): Project? {
+        val f = File(projectsDir, "$id.json")
+        if (!f.exists()) return null
+        return Json.fromMap(f.readText())?.let { Project.fromMap(it) }
+    }
+
+    fun saveProject(project: Project) {
+        File(projectsDir, "${project.id.value}.json").writeText(Json.toJson(project.toMap()))
+    }
+
+    fun deleteProject(id: String) { File(projectsDir, "$id.json").delete() }
+
+    fun exportProjectToZip(project: Project, destination: String): Boolean {
         return try {
             java.util.zip.ZipOutputStream(java.io.FileOutputStream(destination)).use { zos ->
                 zos.putNextEntry(java.util.zip.ZipEntry("project.json"))
-                zos.write(com.nexusai.app.util.Json.toJson(project.toMap()).toByteArray(Charsets.UTF_8))
+                zos.write(Json.toJson(project.toMap()).toByteArray(Charsets.UTF_8))
                 zos.closeEntry()
             }
             true
@@ -204,37 +213,38 @@ class RoomRepositories(
         }
     }
 
-    override fun importFromZip(source: String): Project? {
+    fun importProjectFromZip(source: String): Project? {
         return try {
             java.util.zip.ZipFile(java.io.File(source)).use { zip ->
                 val entry = zip.getEntry("project.json") ?: return@use null
                 val input = zip.getInputStream(entry)
                 val json = input.bufferedReader().readText()
-                com.nexusai.app.domain.models.Project.fromMap(com.nexusai.app.util.Json.toMap(json))
+                Project.fromMap(Json.fromMap(json))
             }
         } catch (e: Exception) {
             null
         }
     }
 
-    // --- BehaviorRepository ---
-    override fun save(graph: com.nexusai.app.domain.models.BehaviorGraph) {
-        scope.launch { db.behaviorDao().insert(graph.toEntity()) }
+    // --- Behavior ---
+    fun saveBehavior(graph: BehaviorGraph) {
+        File(behaviorsDir, "${graph.id}.json").writeText(Json.toJson(graph.toMap()))
     }
 
-    override fun getById(id: String): com.nexusai.app.domain.models.BehaviorGraph? =
-        runBlocking { withContext(Dispatchers.IO) { db.behaviorDao().getById(id)?.toDomain() } }
-
-    override fun getByNpc(npcId: String): List<com.nexusai.app.domain.models.BehaviorGraph> =
-        runBlocking { withContext(Dispatchers.IO) { db.behaviorDao().getByNpc(npcId).map { it.toDomain() } } }
-
-    override fun getAll(): List<com.nexusai.app.domain.models.BehaviorGraph> =
-        runBlocking { withContext(Dispatchers.IO) { db.behaviorDao().getAll().map { it.toDomain() } } }
-
-    override fun delete(id: String) {
-        scope.launch {
-            val entity = db.behaviorDao().getById(id)
-            if (entity != null) db.behaviorDao().delete(entity)
-        }
+    fun getBehaviorById(id: String): BehaviorGraph? {
+        val f = File(behaviorsDir, "$id.json")
+        if (!f.exists()) return null
+        return Json.fromMap(f.readText())?.let { BehaviorGraph.fromMap(it) }
     }
+
+    fun getBehaviorsByNpc(npcId: String): List<BehaviorGraph> = behaviorsDir.listFiles()
+        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { BehaviorGraph.fromMap(it) } }
+        ?.filter { it.npcId == npcId }
+        ?: emptyList()
+
+    fun getAllBehaviors(): List<BehaviorGraph> = behaviorsDir.listFiles()
+        ?.mapNotNull { Json.fromMap(File(it).readText())?.let { BehaviorGraph.fromMap(it) } }
+        ?: emptyList()
+
+    fun deleteBehavior(id: String) { File(behaviorsDir, "$id.json").delete() }
 }

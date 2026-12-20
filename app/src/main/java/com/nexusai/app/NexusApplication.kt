@@ -2,8 +2,7 @@ package com.nexusai.app
 
 import android.app.Application
 import androidx.datastore.preferences.core.PreferencesDataStore
-import com.nexusai.app.data.database.AppDatabase
-import com.nexusai.app.data.repositories.RoomRepositories
+import com.nexusai.app.data.repositories.JsonRepositories
 import com.nexusai.app.data.storage.DataStoreProvider
 import com.nexusai.app.domain.usecases.*
 import com.nexusai.app.engine.*
@@ -18,7 +17,7 @@ import com.nexusai.app.engine.simulation.NpcSimulation
 /** Contenedor de dependencias de la aplicación (inyección manual ligera). */
 class NexusApplication : Application() {
 
-    lateinit var repositories: RoomRepositories
+    lateinit var repositories: JsonRepositories
     lateinit var dataStore: PreferencesDataStore
 
     // Motores
@@ -50,7 +49,7 @@ class NexusApplication : Application() {
         super.onCreate()
 
         dataStore = DataStoreProvider.create(this)
-        repositories = RoomRepositories(this, dataStore)
+        repositories = JsonRepositories(this, dataStore)
 
         // Motores
         personalityEngine = PersonalityEngine()
@@ -85,10 +84,10 @@ class NexusApplication : Application() {
         npcUseCases = object : NpcUseCases {
             override fun createDefault(name: String, profession: String): Npc =
                 npcManager.createDefault(name, profession)
-            override fun save(npc: Npc) = repositories.save(npc)
-            override fun delete(id: String) = repositories.delete(id)
-            override fun getAll(): List<Npc> = repositories.getAll()
-            override fun getById(id: String): Npc? = repositories.getById(id)
+            override fun save(npc: Npc) = repositories.saveNpc(npc)
+            override fun delete(id: String) = repositories.deleteNpc(id)
+            override fun getAll(): List<Npc> = repositories.getAllNpcs()
+            override fun getById(id: String): Npc? = repositories.getNpcById(id)
             override fun updatePersonality(id: String, personality: Personality) =
                 repositories.savePersonality(id, personality)
             override fun updateEmotion(id: String, state: EmotionState) =
@@ -98,16 +97,16 @@ class NexusApplication : Application() {
         }
 
         memoryUseCases = object : MemoryUseCases {
-            override fun save(entry: com.nexusai.app.domain.models.MemoryEntry) = repositories.save(entry)
+            override fun save(entry: com.nexusai.app.domain.models.MemoryEntry) = repositories.saveMemory(entry)
             override fun getByNpc(npcId: String): List<com.nexusai.app.domain.models.MemoryEntry> =
-                repositories.getByNpc(npcId)
+                repositories.getMemoriesByNpc(npcId)
             override fun getByType(npcId: String, type: String): List<com.nexusai.app.domain.models.MemoryEntry> =
-                repositories.getByType(npcId, type)
+                repositories.getMemoriesByType(npcId, type)
             override fun search(query: String, npcId: String?, limit: Int): List<com.nexusai.app.domain.models.MemoryEntry> =
-                repositories.search(query, npcId, limit)
-            override fun delete(id: String) = repositories.delete(id)
+                repositories.searchMemories(query, npcId, limit)
+            override fun delete(id: String) = repositories.deleteMemory(id)
             override fun consolidate(npcId: String, threshold: Double) =
-                repositories.consolidate(npcId, threshold)
+                repositories.consolidateMemories(npcId, threshold)
         }
 
         emotionUseCases = object : EmotionUseCases {
@@ -152,31 +151,31 @@ class NexusApplication : Application() {
         }
 
         modelUseCases = object : ModelUseCases {
-            override fun getAll(): List<ModelInfo> = repositories.getAll()
-            override fun getById(id: String): ModelInfo? = repositories.getById(id)
-            override fun save(model: ModelInfo) = repositories.save(model)
-            override fun setActive(id: String) = repositories.setActive(id)
-            override fun getActive(): ModelInfo? = repositories.getActive()
+            override fun getAll(): List<ModelInfo> = repositories.getAllModels()
+            override fun getById(id: String): ModelInfo? = repositories.getModelById(id)
+            override fun save(model: ModelInfo) = repositories.saveModel(model)
+            override fun setActive(id: String) = repositories.setActiveModel(id)
+            override fun getActive(): ModelInfo? = repositories.getActiveModel()
         }
 
         projectUseCases = object : ProjectUseCases {
             override fun create(name: String): Project =
-                com.nexusai.app.domain.models.Project.createDefault(name).also { repositories.save(it) }
-            override fun save(project: Project) = repositories.save(project)
-            override fun getAll(): List<Project> = repositories.getAll()
-            override fun getById(id: String): Project? = repositories.getById(id)
+                com.nexusai.app.domain.models.Project.createDefault(name).also { repositories.saveProject(it) }
+            override fun save(project: Project) = repositories.saveProject(project)
+            override fun getAll(): List<Project> = repositories.getAllProjects()
+            override fun getById(id: String): Project? = repositories.getProjectById(id)
             override fun exportToZip(project: Project, destination: String): Boolean =
-                repositories.exportToZip(project, destination)
-            override fun importFromZip(source: String): Project? = repositories.importFromZip(source)
+                repositories.exportProjectToZip(project, destination)
+            override fun importFromZip(source: String): Project? = repositories.importProjectFromZip(source)
         }
 
         behaviorUseCases = object : BehaviorUseCases {
-            override fun save(graph: com.nexusai.app.domain.models.BehaviorGraph) = repositories.save(graph)
-            override fun getById(id: String): com.nexusai.app.domain.models.BehaviorGraph? = repositories.getById(id)
+            override fun save(graph: com.nexusai.app.domain.models.BehaviorGraph) = repositories.saveBehavior(graph)
+            override fun getById(id: String): com.nexusai.app.domain.models.BehaviorGraph? = repositories.getBehaviorById(id)
             override fun getByNpc(npcId: String): List<com.nexusai.app.domain.models.BehaviorGraph> =
-                repositories.getByNpc(npcId)
-            override fun getAll(): List<com.nexusai.app.domain.models.BehaviorGraph> = repositories.getAll()
-            override fun delete(id: String) = repositories.delete(id)
+                repositories.getBehaviorsByNpc(npcId)
+            override fun getAll(): List<com.nexusai.app.domain.models.BehaviorGraph> = repositories.getAllBehaviors()
+            override fun delete(id: String) = repositories.deleteBehavior(id)
         }
 
         // Crear personajes de demostración si no existen
@@ -184,7 +183,7 @@ class NexusApplication : Application() {
     }
 
     private fun seedDemoCharacters() {
-        if (repositories.count() > 0) return
+        if (repositories.countNpcs() > 0) return
 
         val aldric = npcManager.createDefault("Aldric", "Comerciante").copy(
             personality = com.nexusai.app.domain.models.Personality(
