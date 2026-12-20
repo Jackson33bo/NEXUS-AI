@@ -66,11 +66,14 @@ jobs:
             git clone --depth 1 https://github.com/ggerganov/llama.cpp.git native/llama.cpp
           fi
 
-      - name: 8. Generar Gradle Wrapper si falta el jar
+      - name: 8. Instalar Gradle y generar Wrapper
         run: |
-          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            gradle wrapper --gradle-version 8.4 --distribution-type bin
-          fi
+          # Instalar Gradle 8.4 para generar el wrapper
+          wget -q https://services.gradle.org/distributions/gradle-8.4-bin.zip -O /tmp/gradle-8.4-bin.zip
+          unzip -q /tmp/gradle-8.4-bin.zip -d /tmp/
+          export PATH=/tmp/gradle-8.4/bin:$PATH
+          # Generar el wrapper del proyecto
+          gradle wrapper --gradle-version 8.4 --distribution-type bin
           chmod +x gradlew
 
       - name: 9. Compilar bibliotecas nativas (CMake + NDK, arm64-v8a)
