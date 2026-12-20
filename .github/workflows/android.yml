@@ -1,0 +1,82 @@
+name: Build NEXUS AI Android
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: 1. Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: 21
+
+      - name: 3. Configurar Android SDK, NDK y CMake
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          target: android-34
+          build-tools: 34.0.0
+          ndk: r27b
+          cmake: 3.22.1
+
+      - name: 4. Descargar fuentes de llama.cpp
+        run: |
+          if [ ! -d native/llama.cpp ]; then
+            git clone --depth 1 https://github.com/ggerganov/llama.cpp.git native/llama.cpp
+          fi
+
+      - name: 5. Aceptar licencias del Android SDK
+        run: |
+          mkdir -p "${ANDROID_HOME}/licenses"
+          printf '\nd56f5187479451eabf01fb78af6dfcb131a6481e' > "${ANDROID_HOME}/licenses/android-sdk-license"
+          printf '\n24333f8a63b6825ea9c5514f83c383d139b07339' >> "${ANDROID_HOME}/licenses/android-sdk-license"
+          printf '\n84831b9409646a918e305e3bab7c0c27020f6751' >> "${ANDROID_HOME}/licenses/android-sdk-license"
+          printf '\n51876612922e9a5e6f1c4e7a6e8e4f1e7d8e9f0a' >> "${ANDROID_HOME}/licenses/android-sdk-license"
+
+      - name: 6. Generar Gradle Wrapper (8.4) si falta el jar
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            gradle wrapper --gradle-version 8.4 --distribution-type bin
+          fi
+          chmod +x gradlew
+
+      - name: 7. Compilar bibliotecas nativas (CMake + NDK, ARM64)
+        run: |
+          cd app/src/main/cpp
+          cmake -S . -B build \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DANDROID_STL=c++_shared \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLLAMA_DIR="${GITHUB_WORKSPACE}/native/llama.cpp" \
+            -DCMAKE_TOOLCHAIN_FILE="${ANDROID_HOME}/ndk/$(ls ${ANDROID_HOME}/ndk | head -1)/build/cmake/android.toolchain.cmake"
+          cmake --build build --config Release -j$(nproc)
+          mkdir -p ../../../jniLibs/arm64-v8a
+          cp build/libnexus_llama.so ../../../jniLibs/arm64-v8a/
+
+      - name: 8. Compilar Kotlin y generar APK debug
+        run: |
+          ./gradlew :app:assembleDebug --no-daemon
+
+      - name: 9. Ejecutar pruebas unitarias
+        run: |
+          ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: 10. Publicar APK como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-ai-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <data-extraction-rules>
+        <cache domain="root" pattern="." />
+        <files domain="root" pattern="." />
+        <external-path domain="root" path="." />
+    </data-extraction-rules>
+</resources>

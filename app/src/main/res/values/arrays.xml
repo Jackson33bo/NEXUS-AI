@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="emotion_names">
+        <item>Alegría</item>
+        <item>Tristeza</item>
+        <item>Enfado</item>
+        <item>Miedo</item>
+        <item>Confianza</item>
+        <item>Curiosidad</item>
+    </string-array>
+    <string-array name="personality_traits">
+        <item>Amable</item>
+        <item>Hostil</item>
+        <item>Valiente</item>
+        <item>Tímido</item>
+        <item>Inteligente</item>
+        <item>Leal</item>
+        <item>Sarcástico</item>
+        <item>Honesto</item>
+        <item>Mentiroso</item>
+        <item>Generoso</item>
+        <item>Egoísta</item>
+        <item>Curioso</item>
+    </string-array>
+    <string-array name="professions">
+        <item>Comerciante</item>
+        <item>Herrero</item>
+        <item>Guardia</item>
+        <item>Mago</item>
+        <item>Curandero</item>
+        <item>Bardo</item>
+        <item>Granjero</item>
+        <item>Arquero</item>
+    </string-array>
+    <string-array name="temperaments">
+        <item>Calmado</item>
+        <item>Impulsivo</item>
+        <item>Melancólico</item>
+        <item>Sanguíneo</item>
+        <item>Flemático</item>
+        <item>Colérico</item>
+    </string-array>
+    <string-array name="speaking_styles">
+        <item>Formal</item>
+        <item>Coloquial</item>
+        <item>Cursi</item>
+        <item>Brusco</item>
+        <item>Poético</item>
+        <item>Técnico</item>
+    </string-array>
+</resources>

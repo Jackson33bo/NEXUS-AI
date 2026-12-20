@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <full-backup-content>
+        <include domain="sharedpref" path="." />
+        <include domain="database" path="." />
+        <include domain="files" path="." />
+        <include domain="external" path="." />
+    </full-backup-content>
+</resources>

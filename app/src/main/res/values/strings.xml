@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NEXUS AI</string>
+    <string name="tagline">Living NPC Engine</string>
+    <string name="version">v1.0.0</string>
+
+    <!-- Navegación inferior -->
+    <string name="nav_dashboard">Panel</string>
+    <string name="nav_npc">Personajes</string>
+    <string name="nav_conversation">Conversar</string>
+    <string name="nav_memory">Memoria</string>
+    <string name="nav_behavior">Comportamiento</string>
+    <string name="nav_engine">Motor IA</string>
+    <string name="nav_project">Proyectos</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">NEXUS Studio</string>
+    <string name="dashboard_subtitle">Motor de personajes vivos</string>
+    <string name="card_total_npcs">NPCs totales</string>
+    <string name="card_models">Modelos instalados</string>
+    <string name="card_active_model">Modelo activo</string>
+    <string name="card_engine_state">Estado del motor</string>
+    <string name="card_conversations">Conversaciones</string>
+    <string name="card_memory_used">Memoria usada</string>
+    <string name="card_projects">Proyectos</string>
+    <string name="card_recent">Últimos NPCs</string>
+    <string name="card_inference_state">Estado de inferencia</string>
+    <string name="state_offline">Desconectado</string>
+    <string name="state_online">Activo</string>
+    <string name="state_loading">Cargando…</string>
+    <string name="state_error">Error</string>
+    <string name="no_model">Sin modelo configurado</string>
+
+    <!-- NPC Creator -->
+    <string name="npccreator_title">Creador de NPCs</string>
+    <string name="npccreator_subtitle">Diseña personajes inteligentes</string>
+    <string name="field_name">Nombre</string>
+    <string name="field_id">ID</string>
+    <string name="field_age">Edad (opcional)</string>
+    <string name="field_profession">Profesión</string>
+    <string name="field_description">Descripción</string>
+    <string name="field_biography">Biografía</string>
+    <string name="field_history">Historia personal</string>
+    <string name="field_traits">Rasgos de personalidad</string>
+    <string name="field_temperament">Temperamento</string>
+    <string name="field_speaking">Forma de hablar</string>
+    <string name="field_sociability">Sociabilidad</string>
+    <string name="field_trust">Confianza base</string>
+    <string name="field_values">Valores</string>
+    <string name="field_likes">Gustos</string>
+    <string name="field_dislikes">Disgustos</string>
+    <string name="field_fears">Miedos</string>
+    <string name="field_motivations">Motivaciones</string>
+    <string name="field_secrets">Secretos</string>
+    <string name="field_knowledge_limits">Límites de conocimiento</string>
+    <string name="section_identity">Identidad</string>
+    <string name="section_personality">Personalidad</string>
+    <string name="section_behavior">Comportamiento</string>
+    <string name="section_intelligence">Inteligencia</string>
+    <string name="section_relationships">Relaciones</string>
+    <string name="toggle_memory">Memoria activada</string>
+    <string name="toggle_emotion">Emociones activadas</string>
+    <string name="toggle_autonomy">Autonomía activada</string>
+    <string name="field_initiative">Nivel de iniciativa</string>
+    <string name="field_max_context">Contexto máximo (tokens)</string>
+    <string name="button_create">Crear NPC</string>
+    <string name="button_save">Guardar</string>
+    <string name="button_duplicate">Duplicar</string>
+    <string name="button_delete">Eliminar</string>
+    <string name="button_export">Exportar</string>
+    <string name="button_test">Probar en Conversation Lab</string>
+    <string name="msg_npc_saved">NPC guardado correctamente</string>
+    <string name="msg_npc_deleted">NPC eliminado</string>
+    <string name="msg_confirm_delete">¿Eliminar este personaje? Esta acción no se puede deshacer.</string>
+
+    <!-- Conversation Lab -->
+    <string name="conversation_title">Conversation Lab</string>
+    <string name="conversation_subtitle">Habla con tus personajes</string>
+    <string name="field_select_npc">Seleccionar NPC</string>
+    <string name="field_message">Escribe un mensaje…</string>
+    <string name="button_send">Enviar</string>
+    <string name="button_cancel">Cancelar generación</string>
+    <string name="button_new_session">Nueva sesión</string>
+    <string name="label_generating">Generando respuesta…</string>
+    <string name="label_emotion">Emoción actual</string>
+    <string name="label_memory">Recuerdos relevantes</string>
+    <string name="label_context">Contexto del mundo</string>
+    <string name="label_player">Jugador</string>
+    <string name="no_npcs">No hay NPCs creados. Ve a Creador de NPCs.</string>
+    <string name="no_model_msg">No hay modelo de IA local instalado. Configúralo en Motor IA.</string>
+    <string name="history_empty">Sin historial todavía.</string>
+    <string name="session_loaded">Sesión cargada</string>
+
+    <!-- Memory Lab -->
+    <string name="memory_title">Memory Lab</string>
+    <string name="memory_subtitle">Administrador de recuerdos</string>
+    <string name="tab_episodic">Episódica</string>
+    <string name="tab_semantic">Semántica</string>
+    <string name="tab_social">Social</string>
+    <string name="tab_temporal">Temporal</string>
+    <string name="label_importance">Importancia</string>
+    <string name="label_confidence">Confianza</string>
+    <string name="label_source">Fuente</string>
+    <string name="label_owner">Personaje</string>
+    <string name="label_date">Fecha</string>
+    <string name="label_tags">Etiquetas</string>
+    <string name="button_add_memory">Añadir recuerdo</string>
+    <string name="button_edit">Modificar</string>
+    <string name="button_remove">Eliminar recuerdo</string>
+    <string name="timeline_title">Cronología de acontecimientos</string>
+
+    <!-- Behavior Designer -->
+    <string name="behavior_title">Behavior Designer</string>
+    <string name="behavior_subtitle">Editor de reglas y autonomía</string>
+    <string name="node_start">Inicio</string>
+    <string name="node_condition">Condición</string>
+    <string name="node_decision">Decisión</string>
+    <string name="node_goal">Objetivo</string>
+    <string name="node_action">Acción</string>
+    <string name="node_event">Evento</string>
+    <string name="node_wait">Espera</string>
+    <string name="node_end">Finalización</string>
+    <string name="button_save_graph">Guardar diagrama</string>
+    <string name="button_run_graph">Ejecutar comportamiento</string>
+    <string name="button_add_node">Añadir nodo</string>
+    <string name="msg_graph_saved">Comportamiento guardado</string>
+
+    <!-- AI Engine -->
+    <string name="engine_title">Motor IA</string>
+    <string name="engine_subtitle">Administrador de modelos locales</string>
+    <string name="button_import_model">Importar modelo GGUF</string>
+    <string name="button_test_inference">Probar inferencia</string>
+    <string name="label_model_size">Tamaño</string>
+    <string name="label_context_window">Ventana de contexto</string>
+    <string name="label_temperature">Temperatura</string>
+    <string name="label_max_tokens">Máx. tokens</string>
+    <string name="label_compatibility">Compatibilidad</string>
+    <string name="label_status">Estado</string>
+    <string name="status_installed">Instalado</string>
+    <string name="status_not_installed">No instalado</string>
+    <string name="status_compatible">Compatible</string>
+    <string name="status_incompatible">Incompatible</string>
+    <string name="msg_model_imported">Modelo importado correctamente</string>
+    <string name="msg_inference_ok">Inferencia completada</string>
+    <string name="msg_inference_cancelled">Inferencia cancelada</string>
+    <string name="msg_low_memory">Memoria insuficiente. Reduce el contexto y los tokens.</string>
+
+    <!-- Project Manager -->
+    <string name="project_title">Project Manager</string>
+    <string name="project_subtitle">Gestión de mundos y proyectos</string>
+    <string name="button_new_project">Nuevo proyecto</string>
+    <string name="button_open_project">Abrir proyecto</string>
+    <string name="button_save_project">Guardar proyecto</string>
+    <string name="button_export_project">Exportar ZIP</string>
+    <string name="button_import_project">Importar proyecto</string>
+    <string name="button_backup">Copia de seguridad</string>
+    <string name="field_project_name">Nombre del proyecto</string>
+    <string name="msg_project_created">Proyecto creado</string>
+    <string name="msg_project_exported">Proyecto exportado</string>
+    <string name="msg_project_imported">Proyecto importado</string>
+    <string name="msg_validation_error">Archivo no válido para importar</string>
+
+    <!-- Diálogos genéricos -->
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="yes">Sí</string>
+    <string name="no">No</string>
+    <string name="error">Error</string>
+    <string name="success">Éxito</string>
+    <string name="warning">Advertencia</string>
+    <string name="offline">Sin conexión</string>
+    <string name="local_only">Motor totalmente local</string>
+</resources>

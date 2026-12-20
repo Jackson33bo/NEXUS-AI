@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colores base NEXUS AI (modo claro) -->
+    <color name="nexus_primary">#8B5CF6</color>
+    <color name="nexus_primary_container">#7E3BF2</color>
+    <color name="nexus_secondary">#06B6D4</color>
+    <color name="nexus_secondary_container">#0891B2</color>
+    <color name="nexus_tertiary">#EC4899</color>
+    <color name="nexus_surface">#F8FAFC</color>
+    <color name="nexus_surface_variant">#E2E8F0</color>
+    <color name="nexus_background">#0F172A</color>
+    <color name="nexus_on_primary">#FFFFFF</color>
+    <color name="nexus_on_secondary">#FFFFFF</color>
+    <color name="nexus_on_surface">#0F172A</color>
+    <color name="nexus_on_background">#FFFFFF</color>
+    <color name="nexus_outline">#CBD5E1</color>
+    <color name="nexus_scrim">#66000000</color>
+
+    <!-- Estados emocionales -->
+    <color name="emotion_joy">#22C55E</color>
+    <color name="emotion_sadness">#3B82F6</color>
+    <color name="emotion_anger">#EF4444</color>
+    <color name="emotion_fear">#8B5CF6</color>
+    <color name="emotion_trust">#06B6D4</color>
+    <color name="emotion_curiosity">#F59E0B</color>
+
+    <color name="ui_card">#FFFFFF</color>
+    <color name="ui_text_primary">#0F172A</color>
+    <color name="ui_text_secondary">#475569</color>
+    <color name="ui_divider">#E2E8F0</color>
+</resources>
