@@ -1,8 +1,6 @@
 package com.nexusai.app.data.repositories
 
 import android.content.Context
-import androidx.datastore.preferences.core.PreferencesDataStore
-import com.nexusai.app.data.storage.DataStoreProvider
 import com.nexusai.app.data.storage.Json
 import com.nexusai.app.domain.models.*
 import java.io.File
@@ -10,8 +8,7 @@ import java.io.File
 /** Implementación de los repositorios de dominio basada en archivos JSON + DataStore.
  * No requiere Room ni procesamiento de anotaciones. */
 class JsonRepositories(
-    context: Context,
-    private val dataStore: PreferencesDataStore
+    context: Context
 ) {
 
     private val filesDir: File = context.filesDir

@@ -1,24 +1,25 @@
 package com.nexusai.app
 
 import android.app.Application
-import androidx.datastore.preferences.core.PreferencesDataStore
 import com.nexusai.app.data.repositories.JsonRepositories
-import com.nexusai.app.data.storage.DataStoreProvider
+import com.nexusai.app.domain.models.*
 import com.nexusai.app.domain.usecases.*
-import com.nexusai.app.engine.*
+import com.nexusai.app.engine.NexusCore
+import com.nexusai.app.engine.NpcManager
 import com.nexusai.app.engine.behavior.BehaviorEngine
+import com.nexusai.app.engine.context.ContextBuilder
 import com.nexusai.app.engine.emotion.EmotionEngine
 import com.nexusai.app.engine.inference.*
 import com.nexusai.app.engine.memory.MemoryEngine
 import com.nexusai.app.engine.personality.PersonalityEngine
 import com.nexusai.app.engine.relationship.RelationshipEngine
 import com.nexusai.app.engine.simulation.NpcSimulation
+import com.nexusai.app.engine.world.WorldEngine
 
 /** Contenedor de dependencias de la aplicación (inyección manual ligera). */
 class NexusApplication : Application() {
 
     lateinit var repositories: JsonRepositories
-    lateinit var dataStore: PreferencesDataStore
 
     // Motores
     lateinit var personalityEngine: PersonalityEngine
@@ -48,8 +49,7 @@ class NexusApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        dataStore = DataStoreProvider.create(this)
-        repositories = JsonRepositories(this, dataStore)
+        repositories = JsonRepositories(this)
 
         // Motores
         personalityEngine = PersonalityEngine()
