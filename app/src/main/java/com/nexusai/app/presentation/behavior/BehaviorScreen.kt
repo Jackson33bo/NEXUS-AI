@@ -27,13 +27,10 @@ import com.nexusai.app.presentation.NexusChip
 
 @Composable
 fun BehaviorScreen(navController: androidx.navigation.NavHostController) {
-    val viewModel = androidx.lifecycle.ViewModelProvider(
-        androidApp = androidx.lifecycle.LocalContext.current as androidx.activity.ComponentActivity,
-        factory = androidx.lifecycle.ViewModelProvider.NewInstanceViewModelFactory()
-    )[BehaviorViewModel::class.java]
+    val viewModel: BehaviorViewModel = viewModel()
 
-    val graphs by viewModel.graphs.collectAsState()
-    val status by viewModel.status.collectAsState()
+    val graphs = viewModel.graphs
+    val status = viewModel.status
 
     var graphName by remember { mutableStateOf("") }
     var selectedGraph by remember { mutableStateOf<BehaviorGraph?>(null) }

@@ -79,7 +79,7 @@ class NexusCore(
         )
 
         // 9. Ejecutar modelo local
-        val rawResponse = inferenceEngine.generate(context, personality.maxContextTokens)
+        val rawResponse: String = inferenceEngine.generateBlocking(context, personality.maxContextTokens)
 
         // 10. Procesar respuesta
         val processed = conversationEngine.processResponse(rawResponse, npc)
